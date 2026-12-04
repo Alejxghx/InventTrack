@@ -1,5 +1,7 @@
 package com.inventtrack.ui.screens
 
+import androidx.compose.material3.MaterialTheme
+import com.inventtrack.ui.components.LoadErrorBanner
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,7 +37,8 @@ fun CategoryRoute(
         onSaveForm = viewModel::saveCategory,
         onRequestDelete = viewModel::requestDelete,
         onDismissDelete = viewModel::dismissDelete,
-        onConfirmDelete = viewModel::confirmDelete
+        onConfirmDelete = viewModel::confirmDelete,
+        onRetryLoad = viewModel::reintentarCarga
     )
 }
 
@@ -51,7 +54,8 @@ fun CategoryScreen(
     onSaveForm: () -> Unit,
     onRequestDelete: (Categoria) -> Unit,
     onDismissDelete: () -> Unit,
-    onConfirmDelete: () -> Unit
+    onConfirmDelete: () -> Unit,
+    onRetryLoad: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -70,6 +74,9 @@ fun CategoryScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            uiState.loadError?.let { mensaje ->
+                item { LoadErrorBanner(mensaje, onRetryLoad) }
+            }
             items(uiState.categorias) { categoria ->
                 CategoryCard(
                     categoria = categoria,
@@ -98,6 +105,10 @@ fun CategoryScreen(
                         onValueChange = onFormDescripcionChange,
                         label = { Text("Descripción") }
                     )
+                    uiState.actionError?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {
@@ -117,7 +128,15 @@ fun CategoryScreen(
         AlertDialog(
             onDismissRequest = onDismissDelete,
             title = { Text("Eliminar categoría") },
-            text = { Text("¿Estás seguro de que deseas eliminar la categoría '${categoria.nombre}'?") },
+            text = {
+                Column {
+                    Text("¿Estás seguro de que deseas eliminar la categoría '${categoria.nombre}'?")
+                    uiState.actionError?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = onConfirmDelete, enabled = !uiState.isSaving) {
                     Text(if (uiState.isSaving) "Eliminando..." else "Eliminar")

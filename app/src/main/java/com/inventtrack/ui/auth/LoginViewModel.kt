@@ -30,6 +30,9 @@ sealed interface LoginEvent {
     data object LoginSuccess : LoginEvent
 }
 
+internal const val DEMO_EMAIL = "demo@inventtrack.com"
+internal const val DEMO_PASSWORD = "demo123"
+
 class LoginViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
@@ -86,7 +89,8 @@ class LoginViewModel(
     fun loginDemo() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            authRepository.login("demo@inventtrack.com", "demo123")
+            // Cuenta demo real (creada en Supabase con supabase/seed.sql), no un acceso abierto.
+            authRepository.login(DEMO_EMAIL, DEMO_PASSWORD)
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false) }
                     _events.emit(LoginEvent.LoginSuccess)

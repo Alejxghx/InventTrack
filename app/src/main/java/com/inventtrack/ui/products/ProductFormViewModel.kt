@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inventtrack.data.model.Producto
 import com.inventtrack.data.repository.ProductRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,7 +26,9 @@ data class ProductFormUiState(
     val isSaving: Boolean = false,
     val nameError: String? = null,
     val priceError: String? = null,
-    val stockError: String? = null
+    val stockError: String? = null,
+    /** Error al guardar (sin conexión, sin permiso, código repetido...). */
+    val saveError: String? = null
 )
 
 class ProductFormViewModel(
@@ -103,7 +106,7 @@ class ProductFormViewModel(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
+            _uiState.update { it.copy(isSaving = true, saveError = null) }
             val product = Producto(
                 id = productId?.toIntOrNull() ?: 0,
                 nombre = currentState.nombre,
@@ -114,10 +117,22 @@ class ProductFormViewModel(
                 stockMinimo = currentState.stockMinimo.toIntOrNull() ?: 0
             )
 
-            productRepository.upsert(product)
-
-            _uiState.update { it.copy(isSaving = false) }
-            _navigateBack.emit(Unit)
+            // Con Supabase upsert lanza una excepción con el mensaje ya traducido.
+            val result = try {
+                Result.success(productRepository.upsert(product))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            result.onSuccess {
+                _uiState.update { it.copy(isSaving = false) }
+                _navigateBack.emit(Unit)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(isSaving = false, saveError = error.message ?: "No se pudo guardar el producto.")
+                }
+            }
         }
     }
 }

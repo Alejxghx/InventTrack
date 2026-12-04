@@ -27,7 +27,10 @@ data class MovementUiState(
     val error: String? = null,
     val confirmacion: String? = null,
     val isSaving: Boolean = false,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    /** Error al cargar los productos (p. ej. sin conexión); se muestra con un botón Reintentar. */
+    val loadError: String? = null,
+    val isRetrying: Boolean = false
 ) {
     val producto: Producto? get() = productos.find { it.id == productoSeleccionado }
 }
@@ -39,8 +42,8 @@ class MovementViewModel(
     private val form = MutableStateFlow(MovementUiState())
 
     val uiState: StateFlow<MovementUiState> = combine(
-        productRepository.observeProducts(), form
-    ) { products, state -> state.copy(productos = products, isLoading = false) }
+        productRepository.observeProducts(), productRepository.observeLoadError(), form
+    ) { products, loadError, state -> state.copy(productos = products, isLoading = false, loadError = loadError) }
         .catch { emit(form.value.copy(isLoading = false, error = "No se pudieron cargar los productos.")) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), form.value)
 
@@ -54,6 +57,15 @@ class MovementViewModel(
     fun onFechaChange(fecha: LocalDate) = edit { it.copy(fecha = fecha) }
     fun onNotaChange(nota: String) = edit { it.copy(nota = nota) }
     fun dismissConfirmation() { form.update { it.copy(confirmacion = null) } }
+
+    fun reintentarCarga() {
+        if (form.value.isRetrying) return
+        viewModelScope.launch {
+            form.update { it.copy(isRetrying = true) }
+            productRepository.refresh()
+            form.update { it.copy(isRetrying = false) }
+        }
+    }
 
     fun registrar() {
         val state = form.value

@@ -26,12 +26,22 @@ class FakeAuthAndChatRepositoryTest {
     }
 
     @Test
-    fun loginCorreoSinCuenta_entraEnModoDemoConNombreDelCorreo() = runTest {
+    fun loginCorreoSinCuenta_fallaYNoAbreSesion() = runTest {
+        // B1: antes cualquier correo con cualquier contraseña entraba en modo demo.
         val auth = FakeAuthRepository(emptyList(), StandardTestDispatcher(testScheduler))
 
-        auth.login("ana.rodriguez@farmacia.com", "123456")
+        val result = auth.login("ana.rodriguez@farmacia.com", "123456")
 
-        assertEquals("Ana Rodriguez", auth.currentUser.value?.nombre)
+        assertTrue(result.isFailure)
+        assertEquals("Correo o contraseña incorrectos.", result.exceptionOrNull()?.message)
+        assertNull(auth.currentUser.value)
+    }
+
+    @Test
+    fun nombreVisibleDesdeCorreo() = runTest {
+        val auth = FakeAuthRepository(emptyList(), StandardTestDispatcher(testScheduler))
+
+        assertEquals("Ana Rodriguez", auth.displayNameFromEmail("ana.rodriguez@farmacia.com"))
     }
 
     @Test

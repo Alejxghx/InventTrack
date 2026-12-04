@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.inventtrack.data.model.TipoMovimiento
 import com.inventtrack.di.AppViewModelProvider
+import com.inventtrack.ui.components.LoadErrorBanner
 import com.inventtrack.ui.components.ScreenContent
 import java.time.*
 import java.time.format.DateTimeFormatter
@@ -21,7 +22,8 @@ fun MovementRoute(viewModel: MovementViewModel = viewModel(factory = AppViewMode
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     MovementScreen(
         uiState, viewModel::onTipoChange, viewModel::onProductoChange, viewModel::onCantidadChange,
-        viewModel::onFechaChange, viewModel::onNotaChange, viewModel::registrar, viewModel::dismissConfirmation
+        viewModel::onFechaChange, viewModel::onNotaChange, viewModel::registrar, viewModel::dismissConfirmation,
+        viewModel::reintentarCarga
     )
 }
 
@@ -35,13 +37,15 @@ fun MovementScreen(
     onFechaChange: (LocalDate) -> Unit,
     onNotaChange: (String) -> Unit,
     onRegistrar: () -> Unit,
-    onDismissConfirmation: () -> Unit
+    onDismissConfirmation: () -> Unit,
+    onRetryLoad: () -> Unit = {}
 ) {
     var menu by remember { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf(false) }
     val formatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
     ScreenContent("Registrar movimiento") {
         if (uiState.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        uiState.loadError?.let { LoadErrorBanner(it, onRetryLoad, isRetrying = uiState.isRetrying) }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             TipoMovimiento.entries.forEachIndexed { index, tipo ->
                 SegmentedButton(selected = uiState.tipo == tipo, onClick = { onTipoChange(tipo) },

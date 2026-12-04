@@ -3,6 +3,7 @@ package com.inventtrack.data.repository
 import com.inventtrack.data.model.Movimiento
 import com.inventtrack.data.model.TipoMovimiento
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDateTime
 
 interface MovementRepository {
@@ -20,4 +21,10 @@ interface MovementRepository {
         fecha: LocalDateTime,
         nota: String
     ): Result<Movimiento>
+
+    /** Vuelve a leer los movimientos del servidor. Los fakes no lo necesitan. */
+    suspend fun refresh(): Result<Unit> = Result.success(Unit)
+
+    /** Último error al cargar la lista, o null si la última carga fue bien. */
+    fun observeLoadError(): Flow<String?> = flowOf(null)
 }

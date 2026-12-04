@@ -1,0 +1,8 @@
+# Copiar como local.properties (ya está en .gitignore) y completar.
+# Android Studio agrega sdk.dir automáticamente.
+# Los valores están en Supabase → Project Settings → API.
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+# true = usar los repositorios fake en memoria (sin red). Si SUPABASE_URL está vacío se usa igual.
+USE_FAKE_DATA=false
+# NUNCA poner aquí la clave service_role ni la de Anthropic.

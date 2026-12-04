@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * Autenticación simulada en memoria. Un correo sin cuenta entra en modo demo con un
- * nombre derivado del correo, igual que en la etapa 2; una cuenta registrada exige su contraseña.
+ * Autenticación simulada en memoria para tests y demos sin red. Solo entran las cuentas
+ * registradas con su contraseña (B1: antes cualquier correo entraba en modo demo).
  */
 class FakeAuthRepository(
     cuentas: List<Pair<Usuario, String>>,
@@ -31,10 +31,10 @@ class FakeAuthRepository(
         delay(AUTH_DELAY_MS)
         val correo = email.trim()
         val cuenta = accounts.value[correo.lowercase()]
-        when {
-            cuenta == null -> Result.success(Usuario(nombreDesdeEmail(correo), correo))
-            cuenta.password != password -> Result.failure(IllegalArgumentException("Contraseña incorrecta."))
-            else -> Result.success(cuenta.usuario)
+        if (cuenta == null || cuenta.password != password) {
+            Result.failure(IllegalArgumentException(CREDENCIALES_INVALIDAS))
+        } else {
+            Result.success(cuenta.usuario)
         }.onSuccess { _currentUser.value = it }
     }
 
@@ -51,7 +51,8 @@ class FakeAuthRepository(
             Result.success(usuario)
         }
 
-    override suspend fun startSession(usuario: Usuario) = withContext(ioDispatcher) {
+    /** Solo para tests: abre sesión sin pasar por login. */
+    suspend fun startSession(usuario: Usuario) = withContext(ioDispatcher) {
         _currentUser.value = usuario
     }
 
@@ -79,14 +80,14 @@ class FakeAuthRepository(
             ?: return@withContext Result.failure(IllegalStateException("No hay una sesión iniciada."))
         val key = usuario.email.lowercase()
         val cuenta = accounts.value[key]
-        if (cuenta != null && cuenta.password != actual) {
+        if (cuenta == null || cuenta.password != actual) {
             return@withContext Result.failure(IllegalArgumentException("La contraseña actual no es correcta."))
         }
-        // Una sesión demo sin cuenta pasa a tener cuenta con la nueva contraseña.
         accounts.update { it + (key to Cuenta(usuario, nueva)) }
         Result.success(Unit)
     }
 
+    // Sin servidor de correo: se acepta para no revelar qué correos tienen cuenta.
     override suspend fun sendPasswordRecovery(email: String): Result<Unit> = withContext(ioDispatcher) {
         delay(AUTH_DELAY_MS)
         Result.success(Unit)
@@ -105,4 +106,8 @@ class FakeAuthRepository(
             .filter { it.isNotEmpty() }
             .joinToString(" ") { it.replaceFirstChar { first -> first.uppercaseChar() } }
             .ifEmpty { "Usuario" }
+
+    private companion object {
+        const val CREDENCIALES_INVALIDAS = "Correo o contraseña incorrectos."
+    }
 }
