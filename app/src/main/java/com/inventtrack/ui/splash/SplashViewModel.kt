@@ -37,6 +37,10 @@ class SplashViewModel(
         viewModelScope.launch {
             val minimumDuration = async { delay(SPLASH_MIN_DURATION_MS) }
 
+            _uiState.update { it.copy(progress = 0.1f, message = "Restaurando sesión...") }
+            // Espera a que la sesión guardada termine de cargarse antes de decidir el destino.
+            authRepository.awaitSessionRestored()
+
             _uiState.update { it.copy(progress = 0.3f, message = "Cargando inventario...") }
             val productos = productRepository.observeProducts().first()
 

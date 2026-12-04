@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,7 +57,8 @@ class FakeInventoryRepositoriesTest {
     fun registrarSalida_descuentaStockEnElRepositorioDeProductos() = runTest {
         val (products, _, movements) = repositories()
 
-        val result = movements.register(1, TipoMovimiento.SALIDA, 10, LocalDateTime.now(), " Venta ")
+        // Hora fija posterior a la semilla (12:30) para que sea el más reciente a cualquier hora.
+        val result = movements.register(1, TipoMovimiento.SALIDA, 10, LocalDate.now().atTime(23, 59), " Venta ")
 
         assertTrue(result.isSuccess)
         assertEquals(50, products.stockOf(1))

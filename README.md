@@ -11,6 +11,31 @@ Abrir este directorio en Android Studio, sincronizar Gradle y ejecutar `app` en 
 ./gradlew :app:testDebugUnitTest   # pruebas de repositorios y ViewModels
 ```
 
+## Backend: Supabase (etapa 4)
+
+### Credenciales
+
+Las claves nunca se suben al repositorio. Copiar `local.properties.example` como `local.properties` (ya está en `.gitignore`) y completar `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Supabase → Project Settings → API). Gradle las pasa a `BuildConfig`. Si están vacías, o con `USE_FAKE_DATA=true`, la app usa los repositorios fake en memoria (`FakeAppContainer`), útil para trabajar sin red.
+
+La app solo lleva la clave **anon**, que es pública: la seguridad la ponen las políticas RLS. La clave `service_role` y la de Anthropic nunca van en la app; la de Anthropic vive solo como secreto de la Edge Function.
+
+### Configurar el proyecto Supabase (una vez)
+
+1. Crear el proyecto (región São Paulo). En Authentication → Sign In / Providers → Email: activar email y contraseña y desactivar *Confirm email* (o configurar SMTP).
+2. SQL Editor: ejecutar `supabase/migrations/0001_init.sql`.
+3. Authentication → Users → Add user: `demo@inventtrack.com` / `demo123`, con *Auto Confirm User*.
+4. SQL Editor: ejecutar `supabase/seed.sql` (datos de `MockDataSource` y rol `admin` para la cuenta demo).
+5. InvenBot: `supabase link --project-ref <ref>`, `supabase secrets set ANTHROPIC_API_KEY=...` y `supabase functions deploy invenbot`.
+
+### Qué hay en la base de datos
+
+- Tablas `profiles`, `categorias`, `productos` (con `activo` para borrado lógico), `lotes` y `movimientos`; vista `categorias_con_conteo`.
+- `registrar_movimiento(...)`: RPC atómica (bloquea el producto, valida el stock, lo actualiza e inserta el movimiento). Es la única forma de cambiar `stock_actual`.
+- RLS en todas las tablas: `anon` no tiene permisos; con sesión se lee todo y se crea o edita; solo un `admin` puede borrar; `movimientos` es de solo lectura (auditoría inmutable); cada usuario edita solo su nombre (no su rol).
+- Realtime en `productos` y `movimientos`: los cambios de otro dispositivo aparecen solos.
+
+En la app, `data/remote/` tiene el cliente, los DTO y los mappers, y `data/repository/supabase/` las implementaciones. Cada repositorio guarda una caché `MutableStateFlow`, que es la fuente única de verdad, la recarga con Realtime y convierte los errores en `Result.failure` con mensajes en español. Ningún ViewModel ni ninguna pantalla importa `io.github.jan.supabase`.
+
 ## Arquitectura (etapa 3: MVVM)
 
 ```
@@ -48,7 +73,7 @@ Tomar `ui/settings/` como ejemplo.
 6. En `AppNavigation.kt`, cambiar solo el `composable(...)` de esa ruta para que llame a `XRoute`.
 7. Borrar los `val mock…` y las listas fijas de la pantalla, porque los datos salen de los repositorios.
 
-Login y Registro todavía abren la sesión a través de `SessionViewModel.startSession`. Cuando tengan su propio ViewModel, deben usar `AuthRepository.login`/`register`. La cuenta demo es `demo@inventtrack.com` / `demo123`; cualquier otro correo válido entra en modo demo.
+Login y Registro usan `AuthRepository.login`/`register`. Ya no existe un modo demo abierto: el botón **Modo demo** inicia sesión con la cuenta real `demo@inventtrack.com` / `demo123`, y cualquier otro correo necesita una cuenta con su contraseña.
 
 La interfaz se construye exclusivamente con Compose. Los únicos XML son el manifiesto que requiere Android y el drawable vectorial del launcher, que el sistema necesita antes de iniciar Compose.
 

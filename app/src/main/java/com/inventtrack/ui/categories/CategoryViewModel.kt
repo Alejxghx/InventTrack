@@ -19,7 +19,12 @@ data class CategoryUiState(
     val categoriaEditando: Categoria? = null,
     val categoriaAEliminar: Categoria? = null,
     val formNombre: String = "",
-    val formDescripcion: String = ""
+    val formDescripcion: String = "",
+    /** Error de guardar o eliminar; se muestra dentro del diálogo abierto. */
+    val actionError: String? = null,
+    /** Error al cargar la lista; se muestra con un botón Reintentar. */
+    val loadError: String? = null,
+    val isLoading: Boolean = true
 )
 
 class CategoryViewModel(
@@ -32,6 +37,7 @@ class CategoryViewModel(
     private val _categoriaAEliminar = MutableStateFlow<Categoria?>(null)
     private val _formNombre = MutableStateFlow("")
     private val _formDescripcion = MutableStateFlow("")
+    private val _actionError = MutableStateFlow<String?>(null)
 
     private data class InternalState(
         val isSaving: Boolean,
@@ -63,8 +69,10 @@ class CategoryViewModel(
 
     val uiState: StateFlow<CategoryUiState> = combine(
         categoryRepository.observeCategories(),
-        _internalState
-    ) { categorias, state ->
+        _internalState,
+        _actionError,
+        categoryRepository.observeLoadError()
+    ) { categorias, state, actionError, loadError ->
         CategoryUiState(
             categorias = categorias.filter { it.nombre != "Todos" }, // Omitir la de filtro si existiera
             isSaving = state.isSaving,
@@ -72,7 +80,10 @@ class CategoryViewModel(
             categoriaEditando = state.categoriaEditando,
             categoriaAEliminar = state.categoriaAEliminar,
             formNombre = state.formNombre,
-            formDescripcion = state.formDescripcion
+            formDescripcion = state.formDescripcion,
+            actionError = actionError,
+            loadError = loadError,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,
@@ -80,7 +91,12 @@ class CategoryViewModel(
         initialValue = CategoryUiState()
     )
 
+    fun reintentarCarga() {
+        viewModelScope.launch { categoryRepository.refresh() }
+    }
+
     fun onFormNombreChange(nombre: String) {
+        _actionError.value = null
         _formNombre.value = nombre
     }
 
@@ -89,6 +105,7 @@ class CategoryViewModel(
     }
 
     fun openAddForm() {
+        _actionError.value = null
         _categoriaEditando.value = null
         _formNombre.value = ""
         _formDescripcion.value = ""
@@ -96,6 +113,7 @@ class CategoryViewModel(
     }
 
     fun openEditForm(categoria: Categoria) {
+        _actionError.value = null
         _categoriaEditando.value = categoria
         _formNombre.value = categoria.nombre
         _formDescripcion.value = categoria.descripcion
@@ -103,6 +121,7 @@ class CategoryViewModel(
     }
 
     fun dismissForm() {
+        _actionError.value = null
         _categoriaEditando.value = null
         _formNombre.value = ""
         _formDescripcion.value = ""
@@ -110,10 +129,12 @@ class CategoryViewModel(
     }
 
     fun requestDelete(categoria: Categoria) {
+        _actionError.value = null
         _categoriaAEliminar.value = categoria
     }
 
     fun dismissDelete() {
+        _actionError.value = null
         _categoriaAEliminar.value = null
     }
 
@@ -122,7 +143,8 @@ class CategoryViewModel(
         viewModelScope.launch {
             _isSaving.update { true }
             categoryRepository.delete(cat.id)
-            _categoriaAEliminar.value = null
+                .onSuccess { _categoriaAEliminar.value = null }
+                .onFailure { _actionError.value = it.message ?: "No se pudo eliminar la categoría." }
             _isSaving.update { false }
         }
     }
@@ -142,10 +164,13 @@ class CategoryViewModel(
                 )
             }
             categoryRepository.upsert(categoria)
-            _categoriaEditando.value = null
-            _formNombre.value = ""
-            _formDescripcion.value = ""
-            _isFormVisible.value = false
+                .onSuccess {
+                    _categoriaEditando.value = null
+                    _formNombre.value = ""
+                    _formDescripcion.value = ""
+                    _isFormVisible.value = false
+                }
+                .onFailure { _actionError.value = it.message ?: "No se pudo guardar la categoría." }
             _isSaving.update { false }
         }
     }

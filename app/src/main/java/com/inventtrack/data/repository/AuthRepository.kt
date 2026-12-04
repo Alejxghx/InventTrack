@@ -7,12 +7,15 @@ interface AuthRepository {
     /** Usuario con sesión iniciada, o null si no hay sesión. */
     val currentUser: StateFlow<Usuario?>
 
+    /**
+     * Suspende hasta que se haya restaurado la sesión guardada (si la hay), para que
+     * [currentUser] ya sea confiable. En memoria no hay nada que esperar.
+     */
+    suspend fun awaitSessionRestored() {}
+
     suspend fun login(email: String, password: String): Result<Usuario>
 
     suspend fun register(nombre: String, email: String, password: String): Result<Usuario>
-
-    /** Abre sesión con un usuario ya validado, por ejemplo el botón de modo demo. */
-    suspend fun startSession(usuario: Usuario)
 
     suspend fun updateProfile(nombre: String, email: String): Result<Usuario>
 

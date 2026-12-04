@@ -7,7 +7,8 @@ data class Producto(
     val descripcion: String,
     val precio: Double,
     val stockActual: Int,
-    val stockMinimo: Int
+    val stockMinimo: Int,
+    val codigoBarras: String? = null
 ) {
     val tieneStockBajo: Boolean get() = stockActual <= stockMinimo
 }

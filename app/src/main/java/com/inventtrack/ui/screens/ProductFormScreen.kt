@@ -135,6 +135,8 @@ fun ProductFormScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
+            uiState.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
             Button(
                 onClick = onSaveProduct,
                 modifier = Modifier.fillMaxWidth(),
