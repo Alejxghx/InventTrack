@@ -10,7 +10,7 @@ Este documento amplía las pruebas manuales del [README.md](../README.md) para v
 2. Completar `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Supabase → *Project Settings → API*).
 3. Verificar que `USE_FAKE_DATA` no esté en `true` (o eliminarlo para usar `DefaultAppContainer`).
 4. Contar con dos usuarios en Supabase:
-   - Cuenta **admin**: `demo@inventtrack.com` / `demo123` (o usuario con `rol = 'admin'` en `profiles`).
+   - Cuenta **admin**: `demo@inventtrack.com` / `demo1234` (o usuario con `rol = 'admin'` en `profiles`).
    - Cuenta **empleado**: usuario registrado con `rol = 'empleado'` en `profiles`.
 5. Contar con dos dispositivos físicos o emuladores (Dispositivo A y Dispositivo B) para las pruebas de **Realtime**.
 
