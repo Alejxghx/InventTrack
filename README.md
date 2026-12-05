@@ -25,7 +25,7 @@ La app solo lleva la clave **anon**, que es pública: la seguridad la ponen las 
 
 1. Crear el proyecto (región São Paulo). En Authentication → Sign In / Providers → Email: activar email y contraseña y desactivar *Confirm email* (o configurar SMTP).
 2. SQL Editor: ejecutar `supabase/migrations/0001_init.sql`.
-3. Authentication → Users → Add user: `demo@inventtrack.com` / `demo123`, con *Auto Confirm User*.
+3. Authentication → Users → Add user: `demo@inventtrack.com` / `demo1234`, con *Auto Confirm User*.
 4. SQL Editor: ejecutar `supabase/seed.sql` (datos de `MockDataSource` y rol `admin` para la cuenta demo).
 5. InvenBot: `supabase link --project-ref <ref>`, `supabase secrets set ANTHROPIC_API_KEY=...` y `supabase functions deploy invenbot`.
 
@@ -75,7 +75,7 @@ Tomar `ui/settings/` como ejemplo.
 6. En `AppNavigation.kt`, cambiar solo el `composable(...)` de esa ruta para que llame a `XRoute`.
 7. Borrar los `val mock…` y las listas fijas de la pantalla, porque los datos salen de los repositorios.
 
-Login y Registro usan `AuthRepository.login`/`register`. Ya no existe un modo demo abierto: el botón **Modo demo** inicia sesión con la cuenta real `demo@inventtrack.com` / `demo123`, y cualquier otro correo necesita una cuenta con su contraseña.
+Login y Registro usan `AuthRepository.login`/`register`. Ya no existe un modo demo abierto: el botón **Modo demo** inicia sesión con la cuenta real `demo@inventtrack.com` / `demo1234`, y cualquier otro correo necesita una cuenta con su contraseña.
 
 La interfaz se construye exclusivamente con Compose. Los únicos XML son el manifiesto que requiere Android y el drawable vectorial del launcher, que el sistema necesita antes de iniciar Compose.
 
