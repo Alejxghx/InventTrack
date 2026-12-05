@@ -22,9 +22,12 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+import com.inventtrack.data.repository.fake.FakeLoteRepository
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class MovementViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val fakeLoteRepository = FakeLoteRepository(dispatcher)
     private lateinit var products: FakeProductRepository
     private lateinit var movements: FakeMovementRepository
     private lateinit var viewModel: MovementViewModel
@@ -35,7 +38,7 @@ class MovementViewModelTest {
         val source = MockDataSource()
         products = FakeProductRepository(source.productos(), dispatcher)
         movements = FakeMovementRepository(emptyList(), products, FakeAuthRepository(emptyList(), dispatcher), dispatcher)
-        viewModel = MovementViewModel(products, movements)
+        viewModel = MovementViewModel(products, movements, fakeLoteRepository)
     }
 
     @After
@@ -138,7 +141,7 @@ class MovementViewModelTest {
             override suspend fun register(productoId: Int, tipo: TipoMovimiento, cantidad: Int,
                 fecha: LocalDateTime, nota: String): Result<Movimiento> = Result.failure(IllegalStateException("Sin conexión"))
         }
-        viewModel = MovementViewModel(products, failing)
+        viewModel = MovementViewModel(products, failing, fakeLoteRepository)
         observe()
         viewModel.onProductoChange(1)
         viewModel.onCantidadChange("5")
