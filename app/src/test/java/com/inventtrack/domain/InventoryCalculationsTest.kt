@@ -46,4 +46,18 @@ class InventoryCalculationsTest {
         // max(0, 10*2 - 30) = 0
         assertEquals(0, result)
     }
+
+    @Test
+    fun calcularCobertura_ignoraEntradasYMovimientosDeHaceMasDe30Dias() {
+        val producto = Producto(1, "Prod", "Cat", "Desc", 10.0, 40, 10)
+        val fecha = LocalDate.of(2026, 6, 15)
+        val movimientos = listOf(
+            Movimiento(1, 1, "Prod", TipoMovimiento.ENTRADA, 100, fecha.atStartOfDay(), "User", ""),
+            Movimiento(2, 1, "Prod", TipoMovimiento.SALIDA, 50, fecha.minusDays(31).atStartOfDay(), "User", ""),
+            Movimiento(3, 2, "Otro", TipoMovimiento.SALIDA, 30, fecha.atStartOfDay(), "User", "")
+        )
+
+        val result = InventoryCalculations.calcularCobertura(producto, movimientos, fecha)
+        assertNull(result)
+    }
 }

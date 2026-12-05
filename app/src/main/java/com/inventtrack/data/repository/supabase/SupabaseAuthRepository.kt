@@ -48,12 +48,20 @@ class SupabaseAuthRepository(
 
     init {
         scope.launch {
+            // Timeout de seguridad: si en 3 segundos no hay respuesta del estado de sesión, marcamos restored = true
+            launch {
+                kotlinx.coroutines.delay(3_000L)
+                restored.value = true
+            }
             supabase.auth.sessionStatus.collect { status ->
                 when (status) {
                     is SessionStatus.Authenticated -> {
                         val user = status.session.user ?: supabase.auth.currentUserOrNull()
-                        if (user != null && user.id != currentUid) setUser(user)
-                        restored.value = true
+                        if (user != null && user.id != currentUid) {
+                            setUser(user)
+                        } else {
+                            restored.value = true
+                        }
                     }
                     is SessionStatus.NotAuthenticated -> {
                         currentUid = null
@@ -176,8 +184,9 @@ class SupabaseAuthRepository(
             .ifEmpty { "Usuario" }
 
     private suspend fun setUser(user: UserInfo): Usuario {
-        val usuario = cargarPerfil(user)
         currentUid = user.id
+        restored.value = true
+        val usuario = cargarPerfil(user)
         _currentUser.value = usuario
         return usuario
     }

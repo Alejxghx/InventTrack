@@ -1,5 +1,7 @@
 # InventTrack
 
+[![Android CI](https://github.com/JohandryViles/InventTrack/actions/workflows/android.yml/badge.svg)](https://github.com/JohandryViles/InventTrack/actions/workflows/android.yml)
+
 App Android de inventario para farmacia (etapas 2 y 3), en el repositorio original del equipo.
 
 ## Ejecutar

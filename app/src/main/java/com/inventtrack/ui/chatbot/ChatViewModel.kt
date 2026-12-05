@@ -31,10 +31,6 @@ class ChatViewModel(
         _input.value = newInput
     }
 
-    fun onInputChanged(newInput: String) {
-        onInputChange(newInput)
-    }
-
     fun send(pregunta: String? = null) {
         val query = (pregunta ?: _input.value).trim()
         if (query.isBlank() || _isTyping.value) return

@@ -37,6 +37,8 @@ internal class RealtimeSync(
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
+            // Carga inicial inmediata para asegurar que la caché no quede en null si sessionStatus se retrasa
+            launch { runCatching { onRefresh() } }
             supabase.auth.sessionStatus
                 // Solo importa quién tiene la sesión; la renovación del token no recarga nada.
                 .mapNotNull { status ->
@@ -52,8 +54,8 @@ internal class RealtimeSync(
                         unsubscribe()
                         onSignedOut()
                     } else {
+                        launch { runCatching { onRefresh() } }
                         subscribe()
-                        onRefresh()
                     }
                 }
         }

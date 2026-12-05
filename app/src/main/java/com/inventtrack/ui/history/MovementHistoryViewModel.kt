@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.time.Clock
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -29,7 +30,8 @@ data class MovementHistoryUiState(
 }
 
 class MovementHistoryViewModel(
-    private val movementRepository: MovementRepository
+    private val movementRepository: MovementRepository,
+    private val clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
 
     private val filtroFecha = MutableStateFlow("Todas")
@@ -46,13 +48,18 @@ class MovementHistoryViewModel(
     ) { movements, fechaFiltro, tipoFiltro, productoFiltro, currentSelectedMovement ->
         val productOptions = listOf("Todos") + movements.map { it.productoNombre }.distinct().sorted()
 
-        val hoy = LocalDate.now()
+        val hoy = LocalDate.now(clock)
         val ayer = hoy.minusDays(1)
+        val hace7Dias = hoy.minusDays(6)
+        val inicioMes = hoy.withDayOfMonth(1)
 
         val filtered = movements.filter { mov ->
+            val fechaMov = mov.fecha.toLocalDate()
             val dateMatch = when (fechaFiltro) {
-                "Hoy" -> mov.fecha.toLocalDate() == hoy
-                "Ayer" -> mov.fecha.toLocalDate() == ayer
+                "Hoy" -> fechaMov == hoy
+                "Ayer" -> fechaMov == ayer
+                "7 días" -> fechaMov in hace7Dias..hoy
+                "Este mes" -> fechaMov in inicioMes..hoy
                 else -> true
             }
             val typeMatch = when (tipoFiltro) {
