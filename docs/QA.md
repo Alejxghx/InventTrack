@@ -10,7 +10,7 @@ Este documento amplía las pruebas manuales del [README.md](../README.md) para v
 2. Completar `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Supabase → *Project Settings → API*).
 3. Verificar que `USE_FAKE_DATA` no esté en `true` (o eliminarlo para usar `DefaultAppContainer`).
 4. Contar con dos usuarios en Supabase:
-   - Cuenta **admin**: `demo@inventtrack.com` / `demo1234` (o usuario con `rol = 'admin'` en `profiles`).
+   - Cuenta **admin**: usuario con `rol = 'admin'` en `profiles`.
    - Cuenta **empleado**: usuario registrado con `rol = 'empleado'` en `profiles`.
 5. Contar con dos dispositivos físicos o emuladores (Dispositivo A y Dispositivo B) para las pruebas de **Realtime**.
 
@@ -92,12 +92,3 @@ Este documento amplía las pruebas manuales del [README.md](../README.md) para v
 - [ ] **StrictMode en debug:** ejecutar la variante `debug` en emulador/dispositivo, abrir **Logcat** en Android Studio filtrando por `StrictMode` y navegar por Login, Productos, Movimientos, Categorías y Realtime.
   - **Resultado esperado:** no deben registrarse violaciones de red en el hilo principal (`StrictModeDiskRead` solo si existiera lectura puntual de inicialización; cero `NetworkViolation` en `main`).
 - [ ] **Android Studio Profiler:** abrir *View → Tool Windows → Profiler*, adjuntar al proceso `com.inventtrack` y grabar una sesión de CPU/Network mientras se sincronizan productos y se registran movimientos para evidenciar que la red corre fuera del hilo principal.
-
----
-
-## 7. Reporte de bugs en GitHub Issues
-
-Si alguna prueba falla:
-1. Ir a **Issues → New issue** en el repositorio `JohandryViles/InventTrack`.
-2. Incluir: pantalla afectada, pasos para reproducir, resultado esperado, resultado actual, dispositivo/API y captura o log de Logcat.
-3. Asignar la etiqueta **`bug`** y asignar el issue al integrante responsable del módulo.
