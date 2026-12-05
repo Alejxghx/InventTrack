@@ -44,4 +44,10 @@ class MockDataSource(private val hoy: LocalDate = LocalDate.now()) {
 
     // Cuenta demo con la que se puede iniciar sesión además del botón de modo demo.
     fun cuentaDemo(): Pair<Usuario, String> = Usuario("Usuario Demo", "demo@inventtrack.com") to "demo123"
+
+    fun lotes(): List<com.inventtrack.data.model.Lote> = listOf(
+        com.inventtrack.data.model.Lote("L1", 1, "PAR-01", hoy.plusDays(10), 30),
+        com.inventtrack.data.model.Lote("L2", 1, "PAR-02", hoy.plusDays(40), 30),
+        com.inventtrack.data.model.Lote("L3", 2, "IBU-01", hoy.minusDays(5), 18)
+    )
 }

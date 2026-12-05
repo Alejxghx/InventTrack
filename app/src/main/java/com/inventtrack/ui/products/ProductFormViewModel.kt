@@ -23,17 +23,24 @@ data class ProductFormUiState(
     val precio: String = "",
     val stockActual: String = "",
     val stockMinimo: String = "",
+    val codigoBarras: String? = null,
     val isSaving: Boolean = false,
     val nameError: String? = null,
     val priceError: String? = null,
     val stockError: String? = null,
+    val stockMinimoError: String? = null,
+    val categoryError: String? = null,
     /** Error al guardar (sin conexión, sin permiso, código repetido...). */
-    val saveError: String? = null
+    val saveError: String? = null,
+    val categoriasDisponibles: List<String> = emptyList(),
+    val lotes: List<com.inventtrack.data.model.Lote> = emptyList()
 )
 
 class ProductFormViewModel(
     savedStateHandle: SavedStateHandle,
-    private val productRepository: ProductRepository
+    private val productRepository: ProductRepository,
+    private val categoryRepository: com.inventtrack.data.repository.CategoryRepository,
+    private val loteRepository: com.inventtrack.data.repository.LoteRepository
 ) : ViewModel() {
 
     private val productId: String? = savedStateHandle["id"]
@@ -45,9 +52,16 @@ class ProductFormViewModel(
     val navigateBack: SharedFlow<Unit> = _navigateBack.asSharedFlow()
 
     init {
+        viewModelScope.launch {
+            categoryRepository.observeCategories().collect { cats ->
+                _uiState.update { it.copy(categoriasDisponibles = cats.map { c -> c.nombre }) }
+            }
+        }
+        
         productId?.toIntOrNull()?.let { id ->
             viewModelScope.launch {
-                productRepository.getProduct(id)?.let { producto ->
+                val producto = productRepository.getProduct(id)
+                if (producto != null) {
                     _uiState.update {
                         it.copy(
                             isEditing = true,
@@ -56,9 +70,15 @@ class ProductFormViewModel(
                             descripcion = producto.descripcion,
                             precio = producto.precio.toString(),
                             stockActual = producto.stockActual.toString(),
-                            stockMinimo = producto.stockMinimo.toString()
+                            stockMinimo = producto.stockMinimo.toString(),
+                            codigoBarras = producto.codigoBarras
                         )
                     }
+                    loteRepository.observeLotes(id).collect { ls ->
+                        _uiState.update { it.copy(lotes = ls) }
+                    }
+                } else {
+                    _uiState.update { it.copy(saveError = "Producto no encontrado") }
                 }
             }
         }
@@ -69,7 +89,7 @@ class ProductFormViewModel(
     }
 
     fun onCategoriaChange(categoria: String) {
-        _uiState.update { it.copy(categoria = categoria) }
+        _uiState.update { it.copy(categoria = categoria, categoryError = null) }
     }
 
     fun onDescripcionChange(descripcion: String) {
@@ -85,21 +105,33 @@ class ProductFormViewModel(
     }
 
     fun onStockMinimoChange(stock: String) {
-        _uiState.update { it.copy(stockMinimo = stock) }
+        _uiState.update { it.copy(stockMinimo = stock, stockMinimoError = null) }
+    }
+    
+    fun onCodigoBarrasChange(codigo: String) {
+        _uiState.update { it.copy(codigoBarras = codigo) }
     }
 
     fun saveProduct() {
         val currentState = _uiState.value
         val nameValid = currentState.nombre.isNotBlank()
-        val priceValid = currentState.precio.toDoubleOrNull() != null
-        val stockValid = currentState.stockActual.toIntOrNull() != null
+        val parsedPrice = currentState.precio.toDoubleOrNull()
+        val priceValid = parsedPrice != null && parsedPrice >= 0
+        val parsedStock = currentState.stockActual.toIntOrNull()
+        val stockValid = parsedStock != null && parsedStock >= 0
+        val parsedStockMinimo = currentState.stockMinimo.toIntOrNull()
+        val stockMinimoValid = parsedStockMinimo != null && parsedStockMinimo >= 0
+        
+        val catValid = currentState.categoriasDisponibles.contains(currentState.categoria) || currentState.categoriasDisponibles.isEmpty()
 
-        if (!nameValid || !priceValid || !stockValid) {
+        if (!nameValid || !priceValid || !stockValid || !stockMinimoValid || !catValid) {
             _uiState.update {
                 it.copy(
                     nameError = if (nameValid) null else "El nombre no puede estar vacío",
-                    priceError = if (priceValid) null else "Precio inválido",
-                    stockError = if (stockValid) null else "Stock inválido"
+                    priceError = if (priceValid) null else "Precio inválido o negativo",
+                    stockError = if (stockValid) null else "Stock inválido o negativo",
+                    stockMinimoError = if (stockMinimoValid) null else "Stock mínimo inválido o negativo",
+                    categoryError = if (catValid) null else "Categoría no válida"
                 )
             }
             return
@@ -112,9 +144,10 @@ class ProductFormViewModel(
                 nombre = currentState.nombre,
                 categoria = currentState.categoria,
                 descripcion = currentState.descripcion,
-                precio = currentState.precio.toDouble(),
-                stockActual = currentState.stockActual.toInt(),
-                stockMinimo = currentState.stockMinimo.toIntOrNull() ?: 0
+                precio = parsedPrice ?: 0.0,
+                stockActual = parsedStock ?: 0,
+                stockMinimo = parsedStockMinimo ?: 0,
+                codigoBarras = currentState.codigoBarras
             )
 
             // Con Supabase upsert lanza una excepción con el mensaje ya traducido.

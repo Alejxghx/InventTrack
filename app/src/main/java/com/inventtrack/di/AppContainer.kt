@@ -32,6 +32,7 @@ interface AppContainer {
     val categoryRepository: CategoryRepository
     val movementRepository: MovementRepository
     val chatRepository: ChatRepository
+    val loteRepository: com.inventtrack.data.repository.LoteRepository
 }
 
 /** Implementación real: Supabase (Auth, Postgrest, Realtime y la Edge Function invenbot). */
@@ -65,6 +66,10 @@ class DefaultAppContainer(
     override val chatRepository: ChatRepository by lazy {
         SupabaseChatRepository(supabase, RuleBasedChatEngine(productRepository, movementRepository), ioDispatcher)
     }
+
+    override val loteRepository: com.inventtrack.data.repository.LoteRepository by lazy {
+        com.inventtrack.data.repository.fake.FakeLoteRepository(ioDispatcher)
+    }
 }
 
 /** Datos en memoria para tests y demos sin red (USE_FAKE_DATA=true o sin credenciales). */
@@ -95,5 +100,9 @@ class FakeAppContainer(
 
     override val chatRepository: ChatRepository by lazy {
         FakeChatRepository(productRepository, movementRepository, ioDispatcher)
+    }
+
+    override val loteRepository: com.inventtrack.data.repository.LoteRepository by lazy {
+        com.inventtrack.data.repository.fake.FakeLoteRepository(ioDispatcher)
     }
 }

@@ -6,16 +6,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.inventtrack.di.AppViewModelProvider
 import com.inventtrack.ui.products.ProductFormUiState
 import com.inventtrack.ui.products.ProductFormViewModel
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun ProductFormRoute(
@@ -38,6 +43,7 @@ fun ProductFormRoute(
         onPrecioChange = viewModel::onPrecioChange,
         onStockActualChange = viewModel::onStockActualChange,
         onStockMinimoChange = viewModel::onStockMinimoChange,
+        onCodigoBarrasChange = viewModel::onCodigoBarrasChange,
         onSaveProduct = viewModel::saveProduct,
         onNavigateBack = onNavigateBack
     )
@@ -53,9 +59,13 @@ fun ProductFormScreen(
     onPrecioChange: (String) -> Unit,
     onStockActualChange: (String) -> Unit,
     onStockMinimoChange: (String) -> Unit,
+    onCodigoBarrasChange: (String) -> Unit,
     onSaveProduct: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    var expandedCategory by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,12 +95,36 @@ fun ProductFormScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = uiState.categoria,
-                onValueChange = onCategoriaChange,
-                label = { Text("Categoría") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            ExposedDropdownMenuBox(
+                expanded = expandedCategory,
+                onExpandedChange = { expandedCategory = !expandedCategory }
+            ) {
+                OutlinedTextField(
+                    value = uiState.categoria,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Categoría") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategory) },
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    isError = uiState.categoryError != null,
+                    supportingText = { uiState.categoryError?.let { Text(it) } },
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = expandedCategory,
+                    onDismissRequest = { expandedCategory = false }
+                ) {
+                    uiState.categoriasDisponibles.forEach { cat ->
+                        DropdownMenuItem(
+                            text = { Text(cat) },
+                            onClick = {
+                                onCategoriaChange(cat)
+                                expandedCategory = false
+                            }
+                        )
+                    }
+                }
+            }
 
             OutlinedTextField(
                 value = uiState.descripcion,
@@ -121,6 +155,7 @@ fun ProductFormScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = uiState.stockError != null,
                     supportingText = { uiState.stockError?.let { Text(it) } },
+                    readOnly = uiState.isEditing,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -129,8 +164,45 @@ fun ProductFormScreen(
                     onValueChange = onStockMinimoChange,
                     label = { Text("Stock mínimo") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = uiState.stockMinimoError != null,
+                    supportingText = { uiState.stockMinimoError?.let { Text(it) } },
                     modifier = Modifier.weight(1f)
                 )
+            }
+            
+            OutlinedTextField(
+                value = uiState.codigoBarras ?: "",
+                onValueChange = onCodigoBarrasChange,
+                label = { Text("Código de barras") },
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    IconButton(onClick = {
+                        val scanner = GmsBarcodeScanning.getClient(context)
+                        scanner.startScan()
+                            .addOnSuccessListener { barcode ->
+                                barcode.rawValue?.let { onCodigoBarrasChange(it) }
+                            }
+                    }) {
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Escanear")
+                    }
+                }
+            )
+            
+            if (uiState.isEditing && uiState.lotes.isNotEmpty()) {
+                Text("Lotes", style = MaterialTheme.typography.titleMedium)
+                uiState.lotes.forEach { lote ->
+                    val diasRestantes = ChronoUnit.DAYS.between(LocalDate.now(), lote.fechaVencimiento)
+                    val color = when {
+                        diasRestantes < 0 -> MaterialTheme.colorScheme.error
+                        diasRestantes <= 30 -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text("${lote.numeroLote} - Vence: ${lote.fechaVencimiento} (Cant: ${lote.cantidad})") },
+                        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = color.copy(alpha = 0.2f))
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))

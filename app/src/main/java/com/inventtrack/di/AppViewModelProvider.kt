@@ -32,15 +32,26 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
             val container = inventTrackContainer()
-            ProductListViewModel(container.productRepository, container.categoryRepository)
+            ProductListViewModel(
+                container.productRepository, 
+                container.categoryRepository,
+                container.movementRepository,
+                container.loteRepository
+            )
         }
         initializer {
-            ProductFormViewModel(this.createSavedStateHandle(), inventTrackContainer().productRepository)
+            val container = inventTrackContainer()
+            ProductFormViewModel(
+                this.createSavedStateHandle(), 
+                container.productRepository, 
+                container.categoryRepository,
+                container.loteRepository
+            )
         }
         initializer { CategoryViewModel(inventTrackContainer().categoryRepository) }
         initializer {
             val container = inventTrackContainer()
-            MovementViewModel(container.productRepository, container.movementRepository)
+            MovementViewModel(container.productRepository, container.movementRepository, container.loteRepository)
         }
         initializer {
             val container = inventTrackContainer()
