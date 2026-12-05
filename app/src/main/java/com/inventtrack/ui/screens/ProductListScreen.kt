@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
@@ -17,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.inventtrack.data.model.Producto
 import com.inventtrack.di.AppViewModelProvider
+import com.inventtrack.ui.products.ProductoInfo
 import com.inventtrack.ui.products.ProductListUiState
 import com.inventtrack.ui.products.ProductListViewModel
 
@@ -32,6 +34,9 @@ fun ProductListRoute(
         uiState = uiState,
         onQueryChange = viewModel::onQueryChange,
         onCategoryChange = viewModel::onCategoryChange,
+        onSoloStockBajoChange = viewModel::onSoloStockBajoChange,
+        onPorVencerChange = viewModel::onPorVencerChange,
+        onOrdenChange = viewModel::onOrdenChange,
         onNavigateToAdd = onNavigateToAdd,
         onNavigateToEdit = onNavigateToEdit,
         onDeleteRequest = viewModel::onDeleteRequest,
@@ -46,9 +51,12 @@ fun ProductListScreen(
     uiState: ProductListUiState,
     onQueryChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
+    onSoloStockBajoChange: (Boolean) -> Unit,
+    onPorVencerChange: (Boolean) -> Unit,
+    onOrdenChange: (String) -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToEdit: (Int) -> Unit,
-    onDeleteRequest: (Producto) -> Unit,
+    onDeleteRequest: (ProductoInfo) -> Unit,
     onConfirmDelete: () -> Unit,
     onDismissDelete: () -> Unit
 ) {
@@ -68,11 +76,11 @@ fun ProductListScreen(
             OutlinedTextField(
                 value = uiState.query,
                 onValueChange = onQueryChange,
-                label = { Text("Buscar producto") },
+                label = { Text("Buscar producto (nombre o código)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(uiState.categorias) { categoria ->
@@ -81,6 +89,52 @@ fun ProductListScreen(
                         onClick = { onCategoryChange(categoria) },
                         label = { Text(categoria) }
                     )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = uiState.soloStockBajo,
+                    onClick = { onSoloStockBajoChange(!uiState.soloStockBajo) },
+                    label = { Text("Solo stock bajo") }
+                )
+                FilterChip(
+                    selected = uiState.porVencer,
+                    onClick = { onPorVencerChange(!uiState.porVencer) },
+                    label = { Text("Por vencer") }
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            var expandedOrder by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(
+                expanded = expandedOrder,
+                onExpandedChange = { expandedOrder = !expandedOrder }
+            ) {
+                OutlinedTextField(
+                    value = "Orden: ${uiState.orden}",
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedOrder) },
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = expandedOrder,
+                    onDismissRequest = { expandedOrder = false }
+                ) {
+                    listOf("Nombre", "Stock", "Precio").forEach { ord ->
+                        DropdownMenuItem(
+                            text = { Text(ord) },
+                            onClick = {
+                                onOrdenChange(ord)
+                                expandedOrder = false
+                            }
+                        )
+                    }
                 }
             }
 
@@ -92,11 +146,11 @@ fun ProductListScreen(
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(uiState.productos) { producto ->
+                    items(uiState.productos) { info ->
                         ProductCard(
-                            producto = producto,
-                            onEdit = { onNavigateToEdit(producto.id) },
-                            onDelete = { onDeleteRequest(producto) }
+                            info = info,
+                            onEdit = { onNavigateToEdit(info.producto.id) },
+                            onDelete = { onDeleteRequest(info) }
                         )
                     }
                 }
@@ -104,14 +158,15 @@ fun ProductListScreen(
         }
     }
 
-    uiState.productoAEliminar?.let { producto ->
+    uiState.productoAEliminar?.let { info ->
+        val actionText = if (info.tieneMovimientos) "Archivar" else "Eliminar"
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            title = { Text("Eliminar producto") },
-            text = { Text("¿Estás seguro de que deseas eliminar ${producto.nombre}?") },
+            title = { Text("$actionText producto") },
+            text = { Text("¿Estás seguro de que deseas $actionText ${info.producto.nombre}?") },
             confirmButton = {
                 TextButton(onClick = onConfirmDelete) {
-                    Text("Eliminar")
+                    Text(actionText)
                 }
             },
             dismissButton = {
@@ -124,7 +179,8 @@ fun ProductListScreen(
 }
 
 @Composable
-fun ProductCard(producto: Producto, onEdit: () -> Unit, onDelete: () -> Unit) {
+fun ProductCard(info: ProductoInfo, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val producto = info.producto
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -137,15 +193,33 @@ fun ProductCard(producto: Producto, onEdit: () -> Unit, onDelete: () -> Unit) {
                 Text(text = producto.nombre, style = MaterialTheme.typography.titleMedium)
                 Text(text = producto.categoria, style = MaterialTheme.typography.bodyMedium)
                 Text(text = "Existencias: ${producto.stockActual} unidades", style = MaterialTheme.typography.bodyMedium)
+                if (info.cobertura != null) {
+                    Text(text = "Alcanza para ~${info.cobertura} días", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
                 Spacer(modifier = Modifier.height(4.dp))
-                StatusChip(stockActual = producto.stockActual, stockMinimo = producto.stockMinimo)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusChip(stockActual = producto.stockActual, stockMinimo = producto.stockMinimo)
+                    if (info.lotesPorVencer) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text(
+                                text = "Lotes por vencer",
+                                color = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
             }
             Row {
                 IconButton(onClick = onEdit) { 
                     Icon(Icons.Default.Edit, contentDescription = "Editar producto")
                 }
                 IconButton(onClick = onDelete) { 
-                    Icon(Icons.Default.Delete, contentDescription = "Eliminar producto")
+                    Icon(if (info.tieneMovimientos) Icons.Default.Archive else Icons.Default.Delete, contentDescription = "Eliminar o archivar producto")
                 }
             }
         }
