@@ -1,4 +1,4 @@
-package com.inventtrack.ui.screens
+package com.inventtrack.ui.products
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,8 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.inventtrack.di.AppViewModelProvider
-import com.inventtrack.ui.products.ProductFormUiState
-import com.inventtrack.ui.products.ProductFormViewModel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -205,7 +203,7 @@ fun ProductFormScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(16.dp))
 
             uiState.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 

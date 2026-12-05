@@ -36,12 +36,13 @@ sealed interface SettingsEvent {
     data object LoggedOut : SettingsEvent
 }
 
+private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
 class SettingsViewModel(
     private val authRepository: AuthRepository,
     private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
-    // Estado propio de la pantalla; el usuario y las preferencias vienen de los repositorios.
     private data class DialogState(
         val dialog: SettingsDialog? = null,
         val profileError: String? = null,
@@ -101,7 +102,7 @@ class SettingsViewModel(
     fun saveProfile(nombre: String, email: String) {
         val error = when {
             nombre.isBlank() -> "El nombre no puede estar vacio."
-            !email.contains("@") || !email.contains(".") -> "Ingresa un correo electronico valido."
+            !emailRegex.matches(email) -> "Ingresa un correo electronico valido."
             else -> null
         }
         if (error != null) {
@@ -118,8 +119,8 @@ class SettingsViewModel(
 
     fun changePassword(actual: String, nueva: String, confirmacion: String) {
         val error = when {
-            actual.isEmpty() -> "Ingresa tu contrasena actual."
-            nueva.length < 6 -> "La nueva contrasena debe tener al menos 6 caracteres."
+            actual.isEmpty() -> "Ingresa tu contraseña actual."
+            nueva.length < 8 -> "La nueva contraseña debe tener al menos 8 caracteres."
             confirmacion != nueva -> "Las contrasenas no coinciden."
             else -> null
         }

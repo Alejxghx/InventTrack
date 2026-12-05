@@ -21,16 +21,15 @@ class FakeAuthAndChatRepositoryTest {
 
         assertTrue(auth.login("demo@inventtrack.com", "otra123").isFailure)
         assertNull(auth.currentUser.value)
-        assertTrue(auth.login("DEMO@inventtrack.com", "demo123").isSuccess)
+        assertTrue(auth.login("DEMO@inventtrack.com", "demo1234").isSuccess)
         assertEquals("Usuario Demo", auth.currentUser.value?.nombre)
     }
 
     @Test
     fun loginCorreoSinCuenta_fallaYNoAbreSesion() = runTest {
-        // B1: antes cualquier correo con cualquier contraseña entraba en modo demo.
         val auth = FakeAuthRepository(emptyList(), StandardTestDispatcher(testScheduler))
 
-        val result = auth.login("ana.rodriguez@farmacia.com", "123456")
+        val result = auth.login("ana.rodriguez@farmacia.com", "12345678")
 
         assertTrue(result.isFailure)
         assertEquals("Correo o contraseña incorrectos.", result.exceptionOrNull()?.message)
@@ -47,33 +46,32 @@ class FakeAuthAndChatRepositoryTest {
     @Test
     fun actualizarPerfilYCerrarSesion_cambianLaSesion() = runTest {
         val auth = FakeAuthRepository(listOf(dataSource.cuentaDemo()), StandardTestDispatcher(testScheduler))
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
 
         auth.updateProfile("Johandry Viles", "johandry@inventtrack.com")
         assertEquals("johandry@inventtrack.com", auth.currentUser.value?.email)
 
         auth.logout()
         assertNull(auth.currentUser.value)
-        // La cuenta se movió al correo nuevo con la misma contraseña.
-        assertTrue(auth.login("johandry@inventtrack.com", "demo123").isSuccess)
+        assertTrue(auth.login("johandry@inventtrack.com", "demo1234").isSuccess)
     }
 
     @Test
     fun cambiarContrasena_validaLaActual() = runTest {
         val auth = FakeAuthRepository(listOf(dataSource.cuentaDemo()), StandardTestDispatcher(testScheduler))
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
 
-        assertTrue(auth.changePassword("incorrecta", "nueva123").isFailure)
-        assertTrue(auth.changePassword("demo123", "nueva123").isSuccess)
+        assertTrue(auth.changePassword("incorrecta", "nueva1234").isFailure)
+        assertTrue(auth.changePassword("demo1234", "nueva1234").isSuccess)
         auth.logout()
-        assertFalse(auth.login("demo@inventtrack.com", "demo123").isSuccess)
+        assertFalse(auth.login("demo@inventtrack.com", "demo1234").isSuccess)
     }
 
     @Test
     fun registrarCorreoExistente_falla() = runTest {
         val auth = FakeAuthRepository(listOf(dataSource.cuentaDemo()), StandardTestDispatcher(testScheduler))
 
-        assertTrue(auth.register("Otro", "demo@inventtrack.com", "123456").isFailure)
+        assertTrue(auth.register("Otro", "demo@inventtrack.com", "12345678").isFailure)
     }
 
     @Test

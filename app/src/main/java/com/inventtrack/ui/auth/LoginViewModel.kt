@@ -6,11 +6,9 @@ import com.inventtrack.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,7 +29,8 @@ sealed interface LoginEvent {
 }
 
 internal const val DEMO_EMAIL = "demo@inventtrack.com"
-internal const val DEMO_PASSWORD = "demo123"
+internal const val DEMO_PASSWORD = "demo1234"
+private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
 class LoginViewModel(
     private val authRepository: AuthRepository
@@ -57,9 +56,9 @@ class LoginViewModel(
 
         val validationError = when {
             email.isEmpty() -> "Por favor ingresa tu correo electrónico."
-            !email.contains("@") || !email.contains(".") -> "Ingresa un correo electrónico válido."
+            !emailRegex.matches(email) -> "Ingresa un correo electrónico válido."
             password.isEmpty() -> "Por favor ingresa tu contraseña."
-            password.length < 6 -> "La contraseña debe tener al menos 6 caracteres."
+            password.length < 8 -> "La contraseña debe tener al menos 8 caracteres."
             else -> null
         }
 
@@ -89,7 +88,6 @@ class LoginViewModel(
     fun loginDemo() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            // Cuenta demo real (creada en Supabase con supabase/seed.sql), no un acceso abierto.
             authRepository.login(DEMO_EMAIL, DEMO_PASSWORD)
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false) }
@@ -135,7 +133,7 @@ class LoginViewModel(
 
     fun sendPasswordRecovery() {
         val email = _uiState.value.recoveryEmail.trim()
-        if (email.isEmpty() || !email.contains("@") || !email.contains(".")) {
+        if (email.isEmpty() || !emailRegex.matches(email)) {
             _uiState.update { it.copy(recoveryError = "Ingresa un correo electrónico válido.") }
             return
         }

@@ -84,7 +84,7 @@ fun SettingsScreen(
     onHistoryClick: () -> Unit,
     onAnalyticsClick: () -> Unit
 ) {
-    ScreenContent("Configuracion") {
+    ScreenContent("Configuración") {
         ProfileCard(
             userName = uiState.userName,
             userEmail = uiState.userEmail,
@@ -97,7 +97,7 @@ fun SettingsScreen(
                 SettingsSwitchRow(
                     icon = Icons.Default.DarkMode,
                     title = "Modo oscuro",
-                    subtitle = "Aplica el tema oscuro a toda la aplicacion",
+                    subtitle = "Aplica el tema oscuro a toda la aplicación",
                     checked = darkTheme,
                     onCheckedChange = onDarkThemeChange
                 )
@@ -111,9 +111,9 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsSwitchRow(
-                    icon = Icons.Default.Save,
-                    title = "Guardado local",
-                    subtitle = "Manten tus datos guardados en este dispositivo",
+                    icon = Icons.Default.CloudOff,
+                    title = "Modo sin conexión (caché)",
+                    subtitle = "Mantén tus datos guardados en este dispositivo",
                     checked = uiState.localSaveEnabled,
                     onCheckedChange = onLocalSaveChange
                 )
@@ -125,27 +125,27 @@ fun SettingsScreen(
             Column {
                 SettingsActionRow(
                     icon = Icons.Default.Lock,
-                    title = "Cambiar contrasena",
-                    subtitle = "Actualiza tu contrasena de acceso",
+                    title = "Cambiar contraseña",
+                    subtitle = "Actualiza tu contraseña de acceso",
                     onClick = { onOpenDialog(SettingsDialog.CHANGE_PASSWORD) }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionRow(
                     icon = Icons.Default.Edit,
                     title = "Editar perfil",
-                    subtitle = "Modifica tu nombre y correo electronico",
+                    subtitle = "Modifica tu nombre y correo electrónico",
                     onClick = { onOpenDialog(SettingsDialog.EDIT_PROFILE) }
                 )
             }
         }
 
-        Text("Mas opciones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Más opciones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = Shapes.medium) {
             Column {
                 SettingsActionRow(
                     icon = Icons.Default.Category,
-                    title = "Categorias",
-                    subtitle = "Organiza los productos por categorias",
+                    title = "Categorías",
+                    subtitle = "Organiza los productos por categorías",
                     onClick = onCategoriesClick
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -158,7 +158,7 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionRow(
                     icon = Icons.Default.Analytics,
-                    title = "Analisis y estadisticas",
+                    title = "Análisis y estadísticas",
                     subtitle = "Revisa el rendimiento de tu inventario",
                     onClick = onAnalyticsClick
                 )
@@ -180,7 +180,7 @@ fun SettingsScreen(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Cerrar sesion", fontWeight = FontWeight.Bold)
+            Text("Cerrar sesión", fontWeight = FontWeight.Bold)
         }
     }
 
@@ -213,14 +213,14 @@ fun SettingsScreen(
                     tint = CriticalRed
                 )
             },
-            title = { Text("Cerrar sesion") },
-            text = { Text("Seguro que deseas cerrar sesion? Tendras que iniciar sesion nuevamente para acceder a tu inventario.") },
+            title = { Text("Cerrar sesión") },
+            text = { Text("¿Seguro que deseas cerrar sesión? Tendrás que iniciar sesión nuevamente para acceder a tu inventario.") },
             confirmButton = {
                 Button(
                     onClick = onLogoutConfirm,
                     colors = ButtonDefaults.buttonColors(containerColor = CriticalRed)
                 ) {
-                    Text("Cerrar sesion")
+                    Text("Cerrar sesión")
                 }
             },
             dismissButton = {
@@ -249,36 +249,38 @@ private fun ProfileCard(
         ) {
             val initials = userName.trim()
                 .split(" ")
-                .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                .mapNotNull { it.firstOrNull()?.toString() }
                 .take(2)
                 .joinToString("")
+                .uppercase()
                 .ifEmpty { "U" }
 
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(SecondaryTeal),
-                contentAlignment = Alignment.Center
+            Surface(
+                shape = CircleShape,
+                color = SecondaryTeal.copy(alpha = 0.15f),
+                modifier = Modifier.size(52.dp)
             ) {
-                Text(
-                    text = initials,
-                    color = SurfaceLight,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = initials,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = SecondaryTeal
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = userName,
+                    text = userName.ifEmpty { "Usuario" },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = userEmail,
+                    text = userEmail.ifEmpty { "correo@ejemplo.com" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -306,28 +308,31 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = SecondaryTeal)
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = SecondaryTeal,
+                modifier = Modifier.size(24.dp)
             )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(text = title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = SecondaryTeal)
+            colors = SwitchDefaults.colors(checkedThumbColor = SurfaceLight, checkedTrackColor = SecondaryTeal)
         )
     }
 }
@@ -343,22 +348,27 @@ private fun SettingsActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = SecondaryTeal)
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = SecondaryTeal,
+                modifier = Modifier.size(24.dp)
             )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(text = title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
@@ -368,111 +378,80 @@ private fun SettingsActionRow(
 }
 
 @Composable
-private fun PasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    visible: Boolean,
-    onToggleVisibility: () -> Unit
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        shape = Shapes.medium,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            IconButton(onClick = onToggleVisibility) {
-                Icon(
-                    imageVector = if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = if (visible) "Ocultar contrasena" else "Mostrar contrasena"
-                )
-            }
-        },
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = SecondaryTeal,
-            focusedLabelColor = SecondaryTeal
-        ),
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Composable
 private fun ChangePasswordDialog(
     passwordChanged: Boolean,
     error: String?,
     isSaving: Boolean,
     onInputChange: () -> Unit,
-    onSubmit: (current: String, new: String, confirm: String) -> Unit,
+    onSubmit: (String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Texto de los campos y visibilidad: estado de UI del diálogo, la validación vive en el ViewModel.
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var currentVisible by remember { mutableStateOf(false) }
     var newVisible by remember { mutableStateOf(false) }
-    var confirmVisible by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (passwordChanged) "Contrasena actualizada" else "Cambiar contrasena") },
+        title = { Text("Cambiar contraseña") },
         text = {
             if (passwordChanged) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = AvailableGreen
-                    )
-                    Text("Tu contrasena se actualizo correctamente (Simulacion de demo).")
-                }
+                Text("¡Contraseña actualizada correctamente!")
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasswordField(
+                    OutlinedTextField(
                         value = currentPassword,
-                        onValueChange = {
-                            currentPassword = it
-                            onInputChange()
+                        onValueChange = { currentPassword = it; onInputChange() },
+                        label = { Text("Contraseña actual") },
+                        singleLine = true,
+                        visualTransformation = if (currentVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { currentVisible = !currentVisible }) {
+                                Icon(
+                                    imageVector = if (currentVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = null
+                                )
+                            }
                         },
-                        label = "Contrasena actual",
-                        visible = currentVisible,
-                        onToggleVisibility = { currentVisible = !currentVisible }
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    PasswordField(
+
+                    OutlinedTextField(
                         value = newPassword,
-                        onValueChange = {
-                            newPassword = it
-                            onInputChange()
+                        onValueChange = { newPassword = it; onInputChange() },
+                        label = { Text("Nueva contraseña (mínimo 8 caracteres)") },
+                        singleLine = true,
+                        visualTransformation = if (newVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { newVisible = !newVisible }) {
+                                Icon(
+                                    imageVector = if (newVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = null
+                                )
+                            }
                         },
-                        label = "Nueva contrasena",
-                        visible = newVisible,
-                        onToggleVisibility = { newVisible = !newVisible }
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    PasswordField(
+
+                    OutlinedTextField(
                         value = confirmPassword,
-                        onValueChange = {
-                            confirmPassword = it
-                            onInputChange()
-                        },
-                        label = "Confirmar contrasena",
-                        visible = confirmVisible,
-                        onToggleVisibility = { confirmVisible = !confirmVisible }
+                        onValueChange = { confirmPassword = it; onInputChange() },
+                        label = { Text("Confirmar nueva contraseña") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
                     )
+
                     error?.let {
-                        Text(it, color = CriticalRed, style = MaterialTheme.typography.bodySmall)
+                        Text(text = it, color = CriticalRed, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         },
         confirmButton = {
             if (passwordChanged) {
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)
-                ) {
+                Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)) {
                     Text("Aceptar")
                 }
             } else {
@@ -481,7 +460,11 @@ private fun ChangePasswordDialog(
                     enabled = !isSaving,
                     colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)
                 ) {
-                    SavingButtonContent(isSaving = isSaving, label = "Actualizar")
+                    if (isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = SurfaceLight)
+                    } else {
+                        Text("Actualizar")
+                    }
                 }
             }
         },
@@ -505,8 +488,8 @@ private fun EditProfileDialog(
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nameField by remember { mutableStateOf(initialName) }
-    var emailField by remember { mutableStateOf(initialEmail) }
+    var name by remember { mutableStateOf(initialName) }
+    var email by remember { mutableStateOf(initialEmail) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -514,48 +497,38 @@ private fun EditProfileDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = nameField,
-                    onValueChange = {
-                        nameField = it
-                        onInputChange()
-                    },
+                    value = name,
+                    onValueChange = { name = it; onInputChange() },
                     label = { Text("Nombre completo") },
                     singleLine = true,
-                    shape = Shapes.medium,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = SecondaryTeal,
-                        focusedLabelColor = SecondaryTeal
-                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 OutlinedTextField(
-                    value = emailField,
-                    onValueChange = {
-                        emailField = it
-                        onInputChange()
-                    },
-                    label = { Text("Correo electronico") },
+                    value = email,
+                    onValueChange = { email = it; onInputChange() },
+                    label = { Text("Correo electrónico") },
                     singleLine = true,
-                    shape = Shapes.medium,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = SecondaryTeal,
-                        focusedLabelColor = SecondaryTeal
-                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 error?.let {
-                    Text(it, color = CriticalRed, style = MaterialTheme.typography.bodySmall)
+                    Text(text = it, color = CriticalRed, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nameField, emailField) },
+                onClick = { onSave(name, email) },
                 enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)
             ) {
-                SavingButtonContent(isSaving = isSaving, label = "Guardar")
+                if (isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = SurfaceLight)
+                } else {
+                    Text("Guardar")
+                }
             }
         },
         dismissButton = {
@@ -564,17 +537,4 @@ private fun EditProfileDialog(
             }
         }
     )
-}
-
-@Composable
-private fun SavingButtonContent(isSaving: Boolean, label: String) {
-    if (isSaving) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onPrimary
-        )
-    } else {
-        Text(label)
-    }
 }

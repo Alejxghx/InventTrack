@@ -42,8 +42,6 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    // WhileSubscribed solo produce estado mientras alguien lo observa, como hace la pantalla.
-    // Unconfined: el colector se suscribe en el acto, antes de que el ViewModel emita.
     private fun TestScope.observeUiState() {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
@@ -51,7 +49,7 @@ class SettingsViewModelTest {
     @Test
     fun uiState_muestraElUsuarioDeLaSesion() = runTest(testDispatcher) {
         observeUiState()
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
         advanceUntilIdle()
 
         assertEquals("Usuario Demo", viewModel.uiState.value.userName)
@@ -61,7 +59,7 @@ class SettingsViewModelTest {
     @Test
     fun guardarPerfilConCorreoInvalido_muestraErrorYNoCambiaElUsuario() = runTest(testDispatcher) {
         observeUiState()
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
         viewModel.openDialog(SettingsDialog.EDIT_PROFILE)
 
         viewModel.saveProfile("Johandry", "correo-invalido")
@@ -75,7 +73,7 @@ class SettingsViewModelTest {
     @Test
     fun guardarPerfilValido_actualizaElRepositorioYCierraElDialogo() = runTest(testDispatcher) {
         observeUiState()
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
         viewModel.openDialog(SettingsDialog.EDIT_PROFILE)
 
         viewModel.saveProfile(" Johandry Viles ", "johandry@inventtrack.com")
@@ -88,18 +86,18 @@ class SettingsViewModelTest {
     @Test
     fun cambiarContrasena_validaYLuegoConfirma() = runTest(testDispatcher) {
         observeUiState()
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
         viewModel.openDialog(SettingsDialog.CHANGE_PASSWORD)
 
-        viewModel.changePassword("demo123", "nueva123", "otra123")
+        viewModel.changePassword("demo1234", "nueva1234", "otra1234")
         advanceUntilIdle()
         assertEquals("Las contrasenas no coinciden.", viewModel.uiState.value.passwordError)
 
-        viewModel.changePassword("incorrecta", "nueva123", "nueva123")
+        viewModel.changePassword("incorrecta", "nueva1234", "nueva1234")
         advanceUntilIdle()
         assertEquals("La contraseña actual no es correcta.", viewModel.uiState.value.passwordError)
 
-        viewModel.changePassword("demo123", "nueva123", "nueva123")
+        viewModel.changePassword("demo1234", "nueva1234", "nueva1234")
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.passwordChanged)
     }
@@ -117,7 +115,7 @@ class SettingsViewModelTest {
 
     @Test
     fun cerrarSesion_limpiaElUsuarioYEmiteElEvento() = runTest(testDispatcher) {
-        auth.login("demo@inventtrack.com", "demo123")
+        auth.login("demo@inventtrack.com", "demo1234")
         var received: SettingsEvent? = null
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { received = viewModel.events.first() }
 

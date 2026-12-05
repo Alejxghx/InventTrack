@@ -16,7 +16,7 @@ class InventTrackApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = if (BuildConfig.USE_FAKE_DATA) FakeAppContainer() else DefaultAppContainer()
+        container = if (BuildConfig.USE_FAKE_DATA) FakeAppContainer(this) else DefaultAppContainer(this)
         
         val alertsWorkRequest = PeriodicWorkRequestBuilder<AlertsWorker>(12, TimeUnit.HOURS)
             .build()

@@ -1,4 +1,4 @@
-package com.inventtrack.ui.screens
+package com.inventtrack.ui.categories
 
 import androidx.compose.material3.MaterialTheme
 import com.inventtrack.ui.components.LoadErrorBanner
@@ -18,8 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.inventtrack.data.model.Categoria
 import com.inventtrack.di.AppViewModelProvider
-import com.inventtrack.ui.categories.CategoryUiState
-import com.inventtrack.ui.categories.CategoryViewModel
 
 @Composable
 fun CategoryRoute(
