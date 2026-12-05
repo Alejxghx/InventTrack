@@ -147,7 +147,7 @@ fun MovementHistoryScreen(
                             expanded = dateMenuExpanded,
                             onDismissRequest = { dateMenuExpanded = false }
                         ) {
-                            listOf("Todas", "Hoy", "Ayer").forEach { dateOption ->
+                            listOf("Todas", "Hoy", "Ayer", "7 días", "Este mes").forEach { dateOption ->
                                 DropdownMenuItem(
                                     text = { Text(dateOption) },
                                     onClick = {

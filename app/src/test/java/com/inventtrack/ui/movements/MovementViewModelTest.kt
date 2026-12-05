@@ -165,4 +165,45 @@ class MovementViewModelTest {
         assertEquals(6, products.getProduct(5)?.stockActual)
         assertEquals(date, movements.observeMovements().first().single().fecha.toLocalDate())
     }
+
+    @Test
+    fun salida_sugiereLoteFefoMasProximoAVencerConStock() = runTest(dispatcher) {
+        observe()
+        // Vaciamos L1 (+10 días) y dejamos L2 (+40 días) con stock, para comprobar que FEFO ignora lotes sin stock
+        fakeLoteRepository.upsert(com.inventtrack.data.model.Lote("L1", 1, "PAR-01", LocalDate.now().plusDays(10), 0))
+        // Creamos un lote L0 (+5 días) con stock 12 -> FEFO debe sugerir L0 antes que L2 (+40 días)
+        fakeLoteRepository.upsert(com.inventtrack.data.model.Lote("L0", 1, "PAR-00", LocalDate.now().plusDays(5), 12))
+        advanceUntilIdle()
+
+        viewModel.onTipoChange(TipoMovimiento.SALIDA)
+        viewModel.onProductoChange(1)
+        advanceUntilIdle()
+
+        assertEquals("L0", viewModel.uiState.value.loteSeleccionado)
+    }
+
+    @Test
+    fun entrada_conNuevoLote_validaCamposYCreaLote() = runTest(dispatcher) {
+        observe()
+        viewModel.onTipoChange(TipoMovimiento.ENTRADA)
+        viewModel.onProductoChange(3)
+        viewModel.onCrearLoteChange(true)
+        viewModel.onCantidadChange("5")
+        viewModel.registrar()
+        advanceUntilIdle()
+        assertEquals("Ingresa el número de lote.", viewModel.uiState.value.error)
+
+        viewModel.onNuevoLoteNumeroChange("AZI-99")
+        viewModel.registrar()
+        advanceUntilIdle()
+        assertEquals("Ingresa la fecha de vencimiento.", viewModel.uiState.value.error)
+
+        val vencimiento = LocalDate.now().plusDays(180)
+        viewModel.onNuevoLoteVencimientoChange(vencimiento)
+        viewModel.registrar()
+        advanceUntilIdle()
+
+        val lotesP3 = fakeLoteRepository.observeLotes(3).first()
+        assertTrue(lotesP3.any { it.numeroLote == "AZI-99" && it.cantidad == 5 && it.fechaVencimiento == vencimiento })
+    }
 }

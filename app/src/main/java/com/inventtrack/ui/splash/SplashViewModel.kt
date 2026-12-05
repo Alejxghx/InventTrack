@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Tiempo mínimo en pantalla para que el logo se alcance a ver aunque la carga sea rápida.
 internal const val SPLASH_MIN_DURATION_MS = 2_000L
@@ -38,11 +39,15 @@ class SplashViewModel(
             val minimumDuration = async { delay(SPLASH_MIN_DURATION_MS) }
 
             _uiState.update { it.copy(progress = 0.1f, message = "Restaurando sesión...") }
-            // Espera a que la sesión guardada termine de cargarse antes de decidir el destino.
-            authRepository.awaitSessionRestored()
+            // Espera a que la sesión guardada termine de cargarse antes de decidir el destino (máximo 4s).
+            withTimeoutOrNull(4_000L) {
+                authRepository.awaitSessionRestored()
+            }
 
             _uiState.update { it.copy(progress = 0.3f, message = "Cargando inventario...") }
-            val productos = productRepository.observeProducts().first()
+            val productos = withTimeoutOrNull(4_000L) {
+                productRepository.observeProducts().first()
+            } ?: emptyList()
 
             _uiState.update { it.copy(progress = 0.7f, message = "Inventario listo: ${productos.size} productos") }
             val haySesion = authRepository.currentUser.value != null
