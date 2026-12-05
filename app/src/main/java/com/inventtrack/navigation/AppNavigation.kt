@@ -1,5 +1,7 @@
 package com.inventtrack.navigation
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,11 +19,13 @@ import com.inventtrack.di.AppViewModelProvider
 import com.inventtrack.ui.analytics.AnalyticsRoute
 import com.inventtrack.ui.auth.LoginRoute
 import com.inventtrack.ui.auth.RegisterRoute
+import com.inventtrack.ui.categories.CategoryRoute
 import com.inventtrack.ui.chatbot.ChatRoute
 import com.inventtrack.ui.dashboard.DashboardRoute
 import com.inventtrack.ui.history.MovementHistoryRoute
 import com.inventtrack.ui.movements.MovementRoute
-import com.inventtrack.ui.screens.*
+import com.inventtrack.ui.products.ProductFormRoute
+import com.inventtrack.ui.products.ProductListRoute
 import com.inventtrack.ui.session.SessionViewModel
 import com.inventtrack.ui.settings.SettingsRoute
 import com.inventtrack.ui.splash.SplashDestination
@@ -67,7 +71,11 @@ fun InventTrackApp(
         NavHost(
             navController,
             startDestination = Routes.SPLASH,
-            modifier = if (isSplash) Modifier else Modifier.padding(padding)
+            modifier = if (isSplash) Modifier else Modifier.padding(padding),
+            enterTransition = { fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { it / 4 } },
+            exitTransition = { fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { -it / 4 } },
+            popEnterTransition = { fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { -it / 4 } },
+            popExitTransition = { fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { it / 4 } }
         ) {
             composable(Routes.SPLASH) {
                 SplashRoute(

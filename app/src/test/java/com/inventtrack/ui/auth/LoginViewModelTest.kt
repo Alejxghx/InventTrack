@@ -52,7 +52,7 @@ class LoginViewModelTest {
     @Test
     fun login_conCorreoInvalido_muestraError() = runTest(testDispatcher) {
         viewModel.onEmailChange("correoinvalido")
-        viewModel.onPasswordChange("123456")
+        viewModel.onPasswordChange("12345678")
         viewModel.login()
         advanceUntilIdle()
 
@@ -63,12 +63,12 @@ class LoginViewModelTest {
     @Test
     fun login_conContrasenaCorta_muestraError() = runTest(testDispatcher) {
         viewModel.onEmailChange("usuario@test.com")
-        viewModel.onPasswordChange("123")
+        viewModel.onPasswordChange("12345")
         viewModel.login()
         advanceUntilIdle()
 
         assertNotNull(viewModel.uiState.value.error)
-        assertTrue(viewModel.uiState.value.error!!.contains("6 caracteres", ignoreCase = true))
+        assertTrue(viewModel.uiState.value.error!!.contains("8 caracteres", ignoreCase = true))
     }
 
     @Test
@@ -79,7 +79,7 @@ class LoginViewModelTest {
         }
 
         viewModel.onEmailChange("demo@inventtrack.com")
-        viewModel.onPasswordChange("demo123")
+        viewModel.onPasswordChange("demo1234")
         viewModel.login()
         advanceUntilIdle()
 

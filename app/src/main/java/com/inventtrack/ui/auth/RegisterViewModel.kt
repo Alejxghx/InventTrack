@@ -26,6 +26,8 @@ sealed interface RegisterEvent {
     data object RegisterSuccess : RegisterEvent
 }
 
+private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
 class RegisterViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
@@ -62,7 +64,7 @@ class RegisterViewModel(
             name.isEmpty() -> "Por favor ingresa tu nombre completo."
             name.length < 3 -> "El nombre debe tener al menos 3 caracteres."
             email.isEmpty() -> "Por favor ingresa tu correo electrónico."
-            !email.contains("@") || !email.contains(".") -> "Ingresa un correo electrónico válido."
+            !emailRegex.matches(email) -> "Ingresa un correo electrónico válido."
             password.isEmpty() -> "Por favor ingresa tu contraseña."
             password.length < 8 -> "La contraseña debe tener al menos 8 caracteres."
             password != confirmPassword -> "Las contraseñas no coinciden."

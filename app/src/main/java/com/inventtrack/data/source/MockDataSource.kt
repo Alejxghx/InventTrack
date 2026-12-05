@@ -7,10 +7,6 @@ import com.inventtrack.data.model.TipoMovimiento
 import com.inventtrack.data.model.Usuario
 import java.time.LocalDate
 
-/**
- * Datos semilla de la farmacia demo. Es el único lugar con datos de ejemplo:
- * los repositorios fake los copian al iniciar y desde ahí son la fuente de verdad.
- */
 class MockDataSource(private val hoy: LocalDate = LocalDate.now()) {
 
     fun productos(): List<Producto> = listOf(
@@ -42,8 +38,7 @@ class MockDataSource(private val hoy: LocalDate = LocalDate.now()) {
         )
     }
 
-    // Cuenta demo con la que se puede iniciar sesión además del botón de modo demo.
-    fun cuentaDemo(): Pair<Usuario, String> = Usuario("Usuario Demo", "demo@inventtrack.com") to "demo123"
+    fun cuentaDemo(): Pair<Usuario, String> = Usuario("Usuario Demo", "demo@inventtrack.com") to "demo1234"
 
     fun lotes(): List<com.inventtrack.data.model.Lote> = listOf(
         com.inventtrack.data.model.Lote("L1", 1, "PAR-01", hoy.plusDays(10), 30),

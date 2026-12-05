@@ -72,7 +72,7 @@ class DashboardViewModelTest {
     @Test
     fun cargaInicial_conSesionActiva_calculaMetricasCorrectamente() = runTest(testDispatcher) {
         observeUiState()
-        authRepository.login("demo@inventtrack.com", "demo123")
+        authRepository.login("demo@inventtrack.com", "demo1234")
         advanceUntilIdle()
 
         val state = viewModel.uiState.value

@@ -1,4 +1,4 @@
-package com.inventtrack.ui.screens
+package com.inventtrack.ui.products
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,11 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.inventtrack.data.model.Producto
 import com.inventtrack.di.AppViewModelProvider
-import com.inventtrack.ui.products.ProductoInfo
-import com.inventtrack.ui.products.ProductListUiState
-import com.inventtrack.ui.products.ProductListViewModel
 
 @Composable
 fun ProductListRoute(

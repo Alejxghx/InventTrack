@@ -14,43 +14,45 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = SecondaryTeal,
-    onPrimary = PrimaryDarkBlue,
-    secondary = SecondaryTeal,
-    onSecondary = PrimaryDarkBlue,
-    tertiary = SecondaryTeal,
-    onTertiary = PrimaryDarkBlue,
-    background = PrimaryDarkBlue,
-    onBackground = BackgroundLight,
-    surface = PrimaryDarkBlue,
-    onSurface = BackgroundLight,
+    primary = TealPrimary,
+    onPrimary = Slate900,
+    secondary = TealPrimary,
+    onSecondary = Slate900,
+    tertiary = TealPrimary,
+    onTertiary = Slate900,
+    background = Slate900,
+    onBackground = Slate50,
+    surface = Slate800,
+    onSurface = Slate50,
+    surfaceVariant = Slate700,
+    onSurfaceVariant = Slate200,
     error = CriticalRed,
     onError = SurfaceLight,
-    surfaceVariant = Color(0xFF334155),
-    onSurfaceVariant = BackgroundLight
+    outline = Slate700
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryDarkBlue,
+    primary = TealPrimary,
     onPrimary = SurfaceLight,
-    secondary = SecondaryTeal,
+    secondary = TealPrimary,
     onSecondary = SurfaceLight,
-    tertiary = SecondaryTeal,
+    tertiary = TealPrimary,
     onTertiary = SurfaceLight,
     background = BackgroundLight,
-    onBackground = PrimaryDarkBlue,
+    onBackground = Slate800,
     surface = SurfaceLight,
-    onSurface = PrimaryDarkBlue,
+    onSurface = Slate800,
+    surfaceVariant = Slate100,
+    onSurfaceVariant = Slate700,
     error = CriticalRed,
     onError = SurfaceLight,
-    surfaceVariant = ChatBubbleBot,
-    onSurfaceVariant = PrimaryDarkBlue
+    outline = Slate200
 )
 
 val ColorScheme.criticalRed: Color get() = CriticalRed
 val ColorScheme.lowOrange: Color get() = LowOrange
 val ColorScheme.availableGreen: Color get() = AvailableGreen
-val ColorScheme.chatBubbleBot: Color get() = if (primary == PrimaryDarkBlue) ChatBubbleBot else Color(0xFF334155)
+val ColorScheme.chatBubbleBot: Color get() = if (background == Slate900) Slate700 else ChatBubbleBot
 val ColorScheme.chatBubbleUser: Color get() = ChatBubbleUser
 
 @Composable
@@ -63,8 +65,11 @@ fun InventTrackTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            window.statusBarColor = Color.Transparent.toArgb()
+            window.navigationBarColor = Color.Transparent.toArgb()
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !darkTheme
+            insetsController.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
