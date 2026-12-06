@@ -59,7 +59,7 @@ object AppViewModelProvider {
             AnalyticsViewModel(
                 container.movementRepository,
                 container.productRepository,
-                ReportExporter((this[APPLICATION_KEY] as InventTrackApplication))
+                reportExporter = ReportExporter((this[APPLICATION_KEY] as InventTrackApplication))
             )
         }
         initializer { MainViewModel(inventTrackContainer().preferencesRepository) }
