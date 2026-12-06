@@ -1,5 +1,7 @@
 package com.inventtrack.ui.analytics
 
+import android.content.ClipData
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -10,22 +12,54 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.inventtrack.di.AppViewModelProvider
+import com.inventtrack.ui.components.ObserveAsEvents
 import com.inventtrack.ui.components.ScreenContent
 
 @Composable
 fun AnalyticsRoute(viewModel: AnalyticsViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    AnalyticsScreen(uiState, viewModel::onPeriodChange)
+    val context = LocalContext.current
+    var exportError by remember { mutableStateOf<String?>(null) }
+
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is AnalyticsEvent.ShareCsv -> {
+                exportError = null
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_STREAM, event.uri)
+                    clipData = ClipData.newUri(context.contentResolver, "Movimientos CSV", event.uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(shareIntent, "Compartir movimientos"))
+            }
+            is AnalyticsEvent.ExportError -> exportError = event.message
+        }
+    }
+
+    AnalyticsScreen(
+        uiState = uiState,
+        onPeriodChange = viewModel::onPeriodChange,
+        onExportCsv = viewModel::exportCsv,
+        exportError = exportError
+    )
 }
 
 @Composable
-fun AnalyticsScreen(uiState: AnalyticsUiState, onPeriodChange: (AnalyticsPeriod) -> Unit) {
+fun AnalyticsScreen(
+    uiState: AnalyticsUiState,
+    onPeriodChange: (AnalyticsPeriod) -> Unit,
+    onExportCsv: () -> Unit = {},
+    exportError: String? = null
+) {
     ScreenContent("Análisis y estadísticas") {
         TabRow(selectedTabIndex = uiState.period.ordinal) {
             AnalyticsPeriod.entries.forEach { period ->
@@ -37,6 +71,13 @@ fun AnalyticsScreen(uiState: AnalyticsUiState, onPeriodChange: (AnalyticsPeriod)
         if (!uiState.isLoading && uiState.error == null) {
             Text(uiState.dateRange)
             Text("${uiState.totalIncoming} entradas · ${uiState.totalOutgoing} salidas", style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = onExportCsv,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Exportar CSV (${uiState.periodMovements.size})")
+            }
+            exportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             MovementBarChart(uiState.labels, uiState.incoming, uiState.outgoing)
             CategoryDonut(uiState.categories.map { it.name }, uiState.categories.map { it.percentage })
             Text("Rotación de inventario", style = MaterialTheme.typography.titleLarge)
