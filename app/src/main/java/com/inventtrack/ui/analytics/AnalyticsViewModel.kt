@@ -1,18 +1,24 @@
 package com.inventtrack.ui.analytics
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inventtrack.data.model.Movimiento
 import com.inventtrack.data.model.Producto
 import com.inventtrack.data.repository.MovementRepository
 import com.inventtrack.data.repository.ProductRepository
+import com.inventtrack.data.export.MovementReportExporter
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -32,16 +38,25 @@ data class AnalyticsUiState(
     val totalOutgoing: String = "0",
     val categories: List<CategoryAnalytics> = emptyList(),
     val dateRange: String = "",
+    val periodMovements: List<Movimiento> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null
 )
 
+sealed interface AnalyticsEvent {
+    data class ShareCsv(val uri: Uri) : AnalyticsEvent
+    data class ExportError(val message: String) : AnalyticsEvent
+}
+
 class AnalyticsViewModel(
     movementRepository: MovementRepository,
     productRepository: ProductRepository,
+    private val reportExporter: MovementReportExporter,
     private val clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
     private val period = MutableStateFlow(AnalyticsPeriod.WEEK)
+    private val _events = MutableSharedFlow<AnalyticsEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<AnalyticsEvent> = _events.asSharedFlow()
 
     val uiState: StateFlow<AnalyticsUiState> = combine(
         movementRepository.observeMovements(), productRepository.observeProducts(), period
@@ -51,6 +66,15 @@ class AnalyticsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 
     fun onPeriodChange(selected: AnalyticsPeriod) { period.value = selected }
+
+    fun exportCsv() {
+        val movements = uiState.value.periodMovements
+        viewModelScope.launch {
+            runCatching { reportExporter.export(movements) }
+                .onSuccess { _events.emit(AnalyticsEvent.ShareCsv(it)) }
+                .onFailure { _events.emit(AnalyticsEvent.ExportError(it.message ?: "No se pudo exportar el CSV.")) }
+        }
+    }
 
     private fun calculate(
         movements: List<Movimiento>, products: List<Producto>, selected: AnalyticsPeriod
@@ -116,6 +140,7 @@ class AnalyticsViewModel(
             totalIncoming = incoming.sum().toString(), totalOutgoing = totalExits.toString(),
             categories = categories,
             dateRange = "${start.format(formatter)} – ${today.format(formatter)}",
+            periodMovements = filtered,
             isLoading = false
         )
     }
