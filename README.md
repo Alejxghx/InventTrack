@@ -84,6 +84,14 @@ Los datos de ejemplo se usan en los repositorios fake para pruebas y demostracio
 - Las claves `service_role` y Anthropic permanecen fuera de la aplicación. La clave de Anthropic se configura como secreto de la Edge Function.
 - Las pruebas unitarias usan fakes y no necesitan credenciales reales.
 
+## Equipo de desarrollo
+
+- Johandry Viles
+- Javier Zamora
+- Robert García
+- Andy García
+- Deny Mera
+
 ## Entrega
 
 Cada integrante revisa y realiza sus propios commits con su identidad en el repositorio del equipo. El documento académico de cada integrante se entrega además en el aula virtual; el código no sustituye esa entrega.
