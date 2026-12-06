@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.inventtrack.InventTrackApplication
+import com.inventtrack.data.export.ReportExporter
 import com.inventtrack.ui.MainViewModel
 import com.inventtrack.ui.analytics.AnalyticsViewModel
 import com.inventtrack.ui.auth.LoginViewModel
@@ -33,7 +34,7 @@ object AppViewModelProvider {
         initializer {
             val container = inventTrackContainer()
             ProductListViewModel(
-                container.productRepository, 
+                container.productRepository,
                 container.categoryRepository,
                 container.movementRepository,
                 container.loteRepository
@@ -42,8 +43,8 @@ object AppViewModelProvider {
         initializer {
             val container = inventTrackContainer()
             ProductFormViewModel(
-                this.createSavedStateHandle(), 
-                container.productRepository, 
+                this.createSavedStateHandle(),
+                container.productRepository,
                 container.categoryRepository,
                 container.loteRepository
             )
@@ -55,7 +56,11 @@ object AppViewModelProvider {
         }
         initializer {
             val container = inventTrackContainer()
-            AnalyticsViewModel(container.movementRepository, container.productRepository)
+            AnalyticsViewModel(
+                container.movementRepository,
+                container.productRepository,
+                ReportExporter((this[APPLICATION_KEY] as InventTrackApplication))
+            )
         }
         initializer { MainViewModel(inventTrackContainer().preferencesRepository) }
         initializer { SessionViewModel(inventTrackContainer().authRepository) }
@@ -75,10 +80,7 @@ object AppViewModelProvider {
             val container = inventTrackContainer()
             RegisterViewModel(container.authRepository)
         }
-        initializer {
-            val container = inventTrackContainer()
-            MovementHistoryViewModel(container.movementRepository)
-        }
+        initializer { MovementHistoryViewModel(inventTrackContainer().movementRepository) }
         initializer {
             val container = inventTrackContainer()
             DashboardViewModel(
