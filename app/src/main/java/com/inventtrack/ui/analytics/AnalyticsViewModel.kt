@@ -51,8 +51,8 @@ sealed interface AnalyticsEvent {
 class AnalyticsViewModel(
     movementRepository: MovementRepository,
     productRepository: ProductRepository,
-    private val reportExporter: MovementReportExporter,
-    private val clock: Clock = Clock.systemDefaultZone()
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val reportExporter: MovementReportExporter? = null
 ) : ViewModel() {
     private val period = MutableStateFlow(AnalyticsPeriod.WEEK)
     private val _events = MutableSharedFlow<AnalyticsEvent>(extraBufferCapacity = 1)
@@ -70,7 +70,7 @@ class AnalyticsViewModel(
     fun exportCsv() {
         val movements = uiState.value.periodMovements
         viewModelScope.launch {
-            runCatching { reportExporter.export(movements) }
+            runCatching { requireNotNull(reportExporter) { "El exportador CSV no está configurado." }.export(movements) }
                 .onSuccess { _events.emit(AnalyticsEvent.ShareCsv(it)) }
                 .onFailure { _events.emit(AnalyticsEvent.ExportError(it.message ?: "No se pudo exportar el CSV.")) }
         }
